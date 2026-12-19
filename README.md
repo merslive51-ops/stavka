@@ -1,6 +1,17 @@
-# stavka — «Ставка». Калькулятор стоимости времени. Откройте index.html двойным кликом.
-Для просмотра в Codespaces запустите `python -m http.server 8000` и откройте порт 8000.
-`git init && git branch -M main`
-`git add index.html README.md && git commit -m "stavka: стоимость времени"`
-`git remote add origin https://github.com/USER/stavka.git && git push -u origin main`
-В Settings → Pages выберите Deploy from a branch → main → / (root). Ссылка — https://USER.github.io/stavka
+# Финансовый пульс и Ставка
+
+Два автономных калькулятора для работы офлайн. Откройте нужный HTML-файл двойным кликом.
+
+- [Финансовый пульс](finance-pulse.html) — кассовый разрыв, стоимость отсрочки и запас прочности. В каждом разделе есть пример, подсказки и описание допущений.
+- [Ставка](index.html) — стоимость времени и сравнение с условной капитализацией.
+
+Публичные адреса после включения GitHub Pages
+
+- https://merslive51-ops.github.io/stavka/finance-pulse.html
+- https://merslive51-ops.github.io/stavka/
+
+Для публикации выберите GitHub → Settings → Pages → Deploy from a branch → main → / (root) → Save. После развёртывания адрес остаётся доступным, пока репозиторий и публикация доступны.
+
+Для локального просмотра через сервер запустите `python -m http.server 8000` в корне и откройте нужный файл на порту 8000. Финансовые данные вводятся и рассчитываются в браузере.
+
+Расчёты служат для предварительного планирования. Реальные денежные потоки, стоимость капитала и структура расходов могут отличаться от модели.
