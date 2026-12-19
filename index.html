@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Сколько ты стоишь</title>
+<title>Ставка</title>
 <style>
 :root {
   color-scheme: dark;
@@ -58,7 +58,7 @@ input[type="range"]::-moz-range-thumb { width:18px; height:18px; border:0; borde
 <body>
 <main>
   <header>
-    <h1>Сколько ты стоишь</h1>
+    <h1>Ставка</h1>
     <p class="muted">Узнай цену своего времени.</p>
     <div class="tabs" role="tablist" aria-label="Режим расчёта">
       <button id="tab-action" role="tab" aria-selected="true" aria-controls="calculator">Действие</button>
@@ -107,6 +107,7 @@ input[type="range"]::-moz-range-thumb { width:18px; height:18px; border:0; borde
 <script>
 // --- расчёт: чистые данные -> число, без DOM, без сети, без Math.random ---
 function calc(mode, rateHours, hours, people, daily, months, annualRate, years) {
+  if (mode !== 'year' && (!Number.isFinite(rateHours) || rateHours <= 0)) return { total:0, comparison:0 };
   const total = mode === 'year' ? daily * months * 12 :
     rateHours * hours * (mode === 'meeting' ? people : 1);
   return { total, comparison: total * Math.pow(1 + annualRate / 100, years) };
@@ -117,7 +118,7 @@ if (location.search.includes('test')) {
     ['Совещание',7200,calc('meeting',600,1.5,8,0,0,18,10).total],
     ['Год',47520,calc('year',0,0,1,180,22,18,10).total],
     ['Сложный процент',248712,Math.ceil(calc('year',0,0,1,180,22,18,10).comparison)],
-    ['Четверть часа',88,Math.ceil(calc('action',350,.25,1,0,0,18,10).total)]
+    ['Неверная ставка',0,calc('action',-100,1,1,0,0,18,10).total]
   ];
   console.table(cases.map(([mode,expected,actual]) => ({mode,expected,actual,ok:expected === actual})));
 }
@@ -167,7 +168,7 @@ function render() {
     if (!Number.isFinite(result.comparison)) { byId('caption').textContent = 'Слишком большая сумма'; return; }
     byId('caption').textContent = 'Расходы за год';
     byId('amount').textContent = rubles(result.total);
-    byId('comparison').textContent = 'А под ' + rate + '% годовых через ' + years + ' лет — ' + rubles(result.comparison);
+    byId('comparison').textContent = 'Если бы эти деньги лежали под ' + rate + '% годовых ' + years + ' лет — ' + rubles(result.comparison);
   } else {
     const minutes = +s.duration;
     byId('duration-value').textContent = durationText(minutes);
