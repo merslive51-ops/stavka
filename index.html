@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сколько ты стоишь</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#0e1116; --surface:#161b22; --line:#21262d; --text:#e6e9ee;
+  --muted:#8b949e; --accent:#f59e0b; --accent-soft:#f59e0b1a;
+  --radius:14px; --ease:cubic-bezier(.22,1,.36,1); --error:#e5534b;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif }
+main { max-width:900px; margin:auto; padding:24px 16px 48px }
+h1,h2,p { margin:0 }
+h1 { font-size:clamp(28px,5vw,48px); line-height:1.15; letter-spacing:-.04em }
+h2 { font-size:18px }
+.muted, .edges, .hint { color:var(--muted) }
+header { margin-bottom:24px }
+.tabs { display:flex; gap:8px; margin-top:24px }
+button,input { font:inherit; color:inherit }
+button { cursor:pointer; min-height:44px; border:1px solid var(--line); background:var(--surface); border-radius:8px; padding:8px 16px }
+button[aria-selected="true"],button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft) }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+.result { padding:24px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); animation:appear 250ms ease-out }
+@keyframes appear { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+.amount { font-size:clamp(44px,13vw,140px); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:-.02em; line-height:1; font-variant-numeric:tabular-nums; color:var(--accent); overflow-wrap:anywhere; margin:12px 0 }
+.section { margin-top:24px }
+.presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:12px }
+.preset { border-radius:var(--radius); padding:16px; text-align:left }
+.preset small { display:block; color:var(--muted); font-size:13px }
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px; display:grid; gap:16px }
+label { display:block; font-weight:600 }
+input[type="number"] { display:block; width:100%; min-height:44px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin-top:8px }
+input[aria-invalid="true"] { border-color:var(--error) }
+.error { color:var(--error); font-size:14px }
+.slider-label { display:flex; justify-content:space-between; gap:8px }
+output { font-variant-numeric:tabular-nums; color:var(--accent) }
+input[type="range"] { appearance:none; width:100%; height:44px; margin:0; background:transparent; cursor:pointer; --fill:0% }
+input[type="range"]::-webkit-slider-runnable-track { height:6px; border-radius:999px; background:linear-gradient(to right,var(--accent) var(--fill),var(--line) var(--fill)) }
+input[type="range"]::-moz-range-track { height:6px; border-radius:999px; background:linear-gradient(to right,var(--accent) var(--fill),var(--line) var(--fill)) }
+input[type="range"]::-webkit-slider-thumb { appearance:none; width:18px; height:18px; border-radius:50%; background:white; box-shadow:0 2px 6px #0008; margin-top:-6px }
+input[type="range"]::-moz-range-thumb { width:18px; height:18px; border:0; border-radius:50%; background:white; box-shadow:0 2px 6px #0008 }
+.edges { display:flex; justify-content:space-between; font-size:13px }
+.fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+[hidden] { display:none !important }
+@media(max-width:600px) {
+  .presets,.fields { grid-template-columns:1fr }
+  .tabs button { flex:1; padding:8px }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:0s !important; transition-duration:0s !important }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Сколько ты стоишь</h1>
+    <p class="muted">Узнай цену своего времени.</p>
+    <div class="tabs" role="tablist" aria-label="Режим расчёта">
+      <button id="tab-action" role="tab" aria-selected="true" aria-controls="calculator">Действие</button>
+      <button id="tab-meeting" role="tab" aria-selected="false" aria-controls="calculator" tabindex="-1">Совещание</button>
+      <button id="tab-year" role="tab" aria-selected="false" aria-controls="calculator" tabindex="-1">Год</button>
+    </div>
+  </header>
+  <section class="result" aria-label="Результат">
+    <p id="caption" class="muted">Цена действия</p>
+    <p id="amount" class="amount">1 050 ₽</p>
+    <p id="comparison" class="muted"></p>
+  </section>
+  <div id="calculator" role="tabpanel" aria-labelledby="tab-action">
+    <section class="section">
+      <h2>Быстрый выбор</h2>
+      <div id="presets" class="presets"></div>
+    </section>
+    <section class="section panel">
+      <h2>Параметры</h2>
+      <div id="time-fields">
+        <label for="rate">Почасовая ставка, ₽</label>
+        <input id="rate" type="number" min="0" step="any" value="350" aria-describedby="rate-error">
+        <p id="rate-error" class="error" hidden>Ставка должна быть больше 0 — например, 350.</p>
+        <div class="section">
+          <label class="slider-label" for="duration">Длительность <output id="duration-value"></output></label>
+          <input id="duration" type="range" min="15" max="240" step="15" value="180">
+          <div class="edges"><span>15 мин</span><span>4 ч</span></div>
+        </div>
+        <div id="people-field" class="section" hidden>
+          <label class="slider-label" for="people">Участники <output id="people-value"></output></label>
+          <input id="people" type="range" min="2" max="12" value="8">
+          <div class="edges"><span>2 человека</span><span>12 человек</span></div>
+        </div>
+      </div>
+      <div id="year-fields" hidden>
+        <div class="fields">
+          <div><label for="daily">Расход в день, ₽</label><input id="daily" type="number" min="0" step="any" value="180" aria-describedby="daily-error"><p id="daily-error" class="error" hidden>Укажите сумму больше 0.</p></div>
+          <div><label for="days">Дней в месяц</label><input id="days" type="number" min="1" max="31" step="1" value="22" aria-describedby="days-error"><p id="days-error" class="error" hidden>Укажите целое число от 1 до 31.</p></div>
+          <div><label for="interest">Годовая ставка, %</label><input id="interest" type="number" min="0" step="any" value="18" aria-describedby="interest-error"><p id="interest-error" class="error" hidden>Укажите процент от 0.</p></div>
+          <div><label for="years">Лет</label><input id="years" type="number" min="1" max="100" step="1" value="10" aria-describedby="years-error"><p id="years-error" class="error" hidden>Укажите целое число от 1 до 100.</p></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+// --- расчёт: чистые данные -> число, без DOM, без сети, без Math.random ---
+function calc(mode, rateHours, hours, people, daily, months, annualRate, years) {
+  const total = mode === 'year' ? daily * months * 12 :
+    rateHours * hours * (mode === 'meeting' ? people : 1);
+  return { total, comparison: total * Math.pow(1 + annualRate / 100, years) };
+}
+if (location.search.includes('test')) {
+  const cases = [
+    ['Действие', 1050, calc('action',350,3,1,0,0,18,10).total],
+    ['Совещание',7200,calc('meeting',600,1.5,8,0,0,18,10).total],
+    ['Год',47520,calc('year',0,0,1,180,22,18,10).total],
+    ['Сложный процент',248712,Math.ceil(calc('year',0,0,1,180,22,18,10).comparison)],
+    ['Четверть часа',88,Math.ceil(calc('action',350,.25,1,0,0,18,10).total)]
+  ];
+  console.table(cases.map(([mode,expected,actual]) => ({mode,expected,actual,ok:expected === actual})));
+}
+
+const byId = id => document.getElementById(id);
+const format = new Intl.NumberFormat('ru-RU', { maximumFractionDigits:0 });
+const rubles = n => format.format(Math.ceil(n)) + ' ₽';
+const modes = ['action','meeting','year'];
+const presets = {
+  action:[['Кофе и лента',350,180],['Фильм',350,120],['Очередь',350,45],['Прогулка',350,60]],
+  meeting:[['Планёрка',600,30,6],['Совещание',600,90,8],['Обсуждение',600,60,4]],
+  year:[['Кофе',180,22],['Доставка',450,12],['Подписки',100,30]]
+};
+const state = {
+  action:{rate:'350',duration:'180',preset:0},
+  meeting:{rate:'600',duration:'90',people:'8',preset:1},
+  year:{daily:'180',days:'22',interest:'18',years:'10',preset:0}
+};
+let mode = 'action';
+const timeIds = ['rate','duration','people'];
+const yearIds = ['daily','days','interest','years'];
+function durationText(minutes) {
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return (h ? h + ' ч' : '') + (h && m ? ' ' : '') + (m ? m + ' мин' : '');
+}
+function paintRange(id) {
+  const el = byId(id);
+  el.style.setProperty('--fill', ((+el.value - +el.min) / (+el.max - +el.min) * 100) + '%');
+}
+function markValid(id, valid) {
+  byId(id).setAttribute('aria-invalid', String(!valid));
+  byId(id + '-error').hidden = valid;
+  return valid;
+}
+function render() {
+  const s = state[mode];
+  if (mode === 'year') {
+    const d = +s.daily, days = +s.days, rate = +s.interest, years = +s.years;
+    const valid = [
+      markValid('daily',Number.isFinite(d) && d > 0),
+      markValid('days',Number.isInteger(days) && days >= 1 && days <= 31),
+      markValid('interest',s.interest !== '' && Number.isFinite(rate) && rate >= 0),
+      markValid('years',Number.isInteger(years) && years >= 1 && years <= 100)
+    ].every(Boolean);
+    if (!valid) { byId('caption').textContent = 'Проверьте параметры'; byId('comparison').textContent = ''; return; }
+    const result = calc(mode,0,0,1,d,days,rate,years);
+    if (!Number.isFinite(result.comparison)) { byId('caption').textContent = 'Слишком большая сумма'; return; }
+    byId('caption').textContent = 'Расходы за год';
+    byId('amount').textContent = rubles(result.total);
+    byId('comparison').textContent = 'А под ' + rate + '% годовых через ' + years + ' лет — ' + rubles(result.comparison);
+  } else {
+    const minutes = +s.duration;
+    byId('duration-value').textContent = durationText(minutes);
+    byId('people-value').textContent = s.people || '';
+    paintRange('duration'); paintRange('people');
+    const rate = +s.rate;
+    if (!markValid('rate',Number.isFinite(rate) && rate > 0)) {
+      byId('caption').textContent = 'Укажите ставку';
+      byId('comparison').textContent = '';
+      return;
+    }
+    const result = calc(mode,rate,minutes/60,+s.people || 1,0,0,18,10);
+    if (!Number.isFinite(result.total)) { byId('caption').textContent = 'Слишком большая сумма'; return; }
+    byId('caption').textContent = mode === 'meeting' ? 'Это совещание стоило нам' : 'Цена действия';
+    byId('amount').textContent = rubles(result.total);
+    byId('comparison').textContent = 'Под 18% годовых через 10 лет — ' + rubles(result.comparison);
+  }
+}
+function markPresets() {
+  Array.from(byId('presets').children).forEach((el,i) => el.setAttribute('aria-pressed',String(state[mode].preset === i)));
+}
+function showMode(next) {
+  mode = next;
+  const s = state[mode];
+  modes.forEach(m => {
+    const tab = byId('tab-' + m);
+    tab.setAttribute('aria-selected',String(m === mode));
+    tab.tabIndex = m === mode ? 0 : -1;
+  });
+  byId('calculator').setAttribute('aria-labelledby','tab-' + mode);
+  byId('time-fields').hidden = mode === 'year';
+  byId('year-fields').hidden = mode !== 'year';
+  byId('people-field').hidden = mode !== 'meeting';
+  (mode === 'year' ? yearIds : timeIds).forEach(id => {
+    if (s[id] !== undefined) byId(id).value = s[id];
+  });
+  const container = byId('presets');
+  container.replaceChildren();
+  presets[mode].forEach((p,i) => {
+    const button = document.createElement('button');
+    button.className = 'preset';
+    const title = document.createElement('span');
+    title.textContent = p[0];
+    const detail = document.createElement('small');
+    detail.textContent = mode === 'year' ? rubles(p[1]) + ' в день' :
+      durationText(p[2]) + (mode === 'meeting' ? ' · ' + p[3] + ' чел.' : '');
+    button.append(title,detail);
+    button.addEventListener('click',() => {
+      if (mode === 'year') { s.daily = String(p[1]); s.days = String(p[2]); }
+      else { s.rate = String(p[1]); s.duration = String(p[2]); if (mode === 'meeting') s.people = String(p[3]); }
+      s.preset = i;
+      (mode === 'year' ? yearIds : timeIds).forEach(id => { if (s[id] !== undefined) byId(id).value = s[id]; });
+      markPresets(); render();
+    });
+    container.append(button);
+  });
+  markPresets(); render();
+}
+modes.forEach((m,i) => {
+  const tab = byId('tab-' + m);
+  tab.addEventListener('click',() => showMode(m));
+  tab.addEventListener('keydown',e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = modes[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3];
+    showMode(next); byId('tab-' + next).focus();
+  });
+});
+timeIds.concat(yearIds).forEach(id => byId(id).addEventListener('input',() => {
+  state[mode][id] = byId(id).value;
+  state[mode].preset = -1;
+  markPresets(); render();
+}));
+showMode('action');
+</script>
+</body>
+</html>
